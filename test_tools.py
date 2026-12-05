@@ -37,3 +37,54 @@ def test_no_containers(monkeypatch):
     result = tools.compose_ps()
     assert result["ok"] is True
     assert result["containers"] == []
+def test_logs_ok(monkeypatch):
+    def fake_run(*a, **k):
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout="backend-1 "+ "\n"+"| INFO: Application startup complete.", stderr="")
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result = tools.compose_logs("backend",100)
+    assert result["ok"] is True
+    assert len(result["lines"]) == 2
+def test_logs_empty(monkeypatch):
+    def fake_run(*a, **k):
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout="", stderr="")
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result = tools.compose_logs("backend",100)
+    assert result["ok"] is True
+    assert result["lines"] == []
+def test_logs_bad_service(monkeypatch):
+    calls=[]
+    def fake_run(cmd,**k):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout="backend; rm -rf /", stderr="")
+
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result = tools.compose_logs("backend; rm -rf /", 100)
+    assert result["ok"] is False
+    assert calls == []
+def test_logs_redact(monkeypatch):
+    calls =[]
+    def fake_run(cmd, **k):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout="backend-1  | password=abc123", stderr="")
+
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result = tools.compose_logs("backend", 100)  # Act
+    assert "abc123" not in result["lines"][0]
+    assert "password=***" in result["lines"][0]
+
+def test_logs_tail_clamped(monkeypatch):
+    calls =[]
+    def fake_run(cmd, **k):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout=LINE_BACKEND + "\n" + LINE_DB + "\n", stderr="")
+
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    tools.compose_logs("backend", tail=1000)  # Act
+    assert "200" in calls[0]
+
+
