@@ -47,6 +47,12 @@ def compose_ps():
 
     return {"ok": True, "containers": containers}
 def compose_logs(service,tail=100):
+    if not isinstance(service, str):
+        return {"ok": False, "error": "service 必须是字符串"}
+    try:
+        tail = int(tail)
+    except (TypeError, ValueError):
+        return {"ok": False,"error":"tail必须是整数"}
     tail = max(1, min(tail, MAX_TAIL))
     cmd = ["docker", "compose", "logs", "--no-color", "--tail", str(tail), service]
     if service not in ALLOWED_SERVICES:

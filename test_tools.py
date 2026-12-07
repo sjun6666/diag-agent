@@ -86,5 +86,63 @@ def test_logs_tail_clamped(monkeypatch):
     monkeypatch.setattr(tools.subprocess, "run", fake_run)
     tools.compose_logs("backend", tail=1000)  # Act
     assert "200" in calls[0]
+#新的
+def test_run_timeout(monkeypatch):
+    def fake_run(*a, **k):
+        raise subprocess.TimeoutExpired(cmd="docker", timeout=10)    # 准备
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result = tools._run(["docker", "ps"])                             # 执行：直接测 _run
+    assert result["ok"] is False                                      # 断言
+def test_run_not_found(monkeypatch):
+    def fake_run(cmd, **k):
+        raise FileNotFoundError
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    r=tools._run(["docker","ps"])
+    assert r["ok"] is False
+
+def test_logs_fail(monkeypatch):
+    calls=[]
+    def fake_run(cmd, **k):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(args=[], returncode=1,
+                                           stdout="", stderr="no such service")
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result=tools.compose_logs("backend", 100)
+    assert result["ok"] is False
+    assert "no such service" in result["error"]
+
+def test_logs_tail_none(monkeypatch):
+    calls=[]
+    def fake_run(cmd, **k):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout="")
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result=tools.compose_logs("backend", None)
+    assert result["ok"] is False
+    assert calls==[]
+
+def test_logs_tail_str(monkeypatch):
+    calls=[]
+    def fake_run(cmd, **k):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout="")
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result=tools.compose_logs("backend", "50")
+    assert result["ok"] is True
+    assert "50" in calls[0]
+
+def test_logs_service_int(monkeypatch):
+    calls=[]
+    def fake_run(cmd, **k):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout="")
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result=tools.compose_logs(123, 100)
+    assert result["ok"] is False
+    assert calls==[]
+
 
 
