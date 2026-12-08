@@ -1,6 +1,6 @@
 import subprocess
 import tools
-
+import agent
 LINE_BACKEND = '{"Service":"backend","State":"running","Health":"healthy","ExitCode":0,"Labels":"很长的一串"}'
 LINE_DB = '{"Service":"db","State":"exited","Health":"","ExitCode":0,"Labels":"很长的一串"}'
 
@@ -143,6 +143,25 @@ def test_logs_service_int(monkeypatch):
     result=tools.compose_logs(123, 100)
     assert result["ok"] is False
     assert calls==[]
+#新的
 
+def test_run_tool_unknown(monkeypatch):
+    result=agent.run_tool("rm_rf","{}")
+    assert result["ok"] is False
+    assert "不允许的工具" in result["error"]
 
+def test_run_tool_bad_json(monkeypatch):
+    result=agent.run_tool("compose_ps","{service:backend")
+    assert result["ok"] is False
 
+def test_run_tool_bad_arg(monkeypatch):
+    result=agent.run_tool("compose_logs",'{"svc": "backend"}')
+    assert result["ok"] is False
+
+def test_run_tool_ok(monkeypatch):
+    def fake_run(*a, **k):
+        return subprocess.CompletedProcess(args=[],returncode=0,stdout="backend-1 | hello")
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result=agent.run_tool("compose_logs", '{"service": "backend", "tail": 5}')
+    assert result["ok"] is True
+    assert result["lines"] == ["backend-1 | hello"]
