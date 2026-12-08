@@ -165,3 +165,47 @@ def test_run_tool_ok(monkeypatch):
     result=agent.run_tool("compose_logs", '{"service": "backend", "tail": 5}')
     assert result["ok"] is True
     assert result["lines"] == ["backend-1 | hello"]
+#新的
+TOOL_MSG = {"role": "assistant", "content": None, "tool_calls": [
+    {"id": "c1", "type": "function", "function": {"name": "compose_ps", "arguments": "{}"}}]}
+FINAL_MSG = {"role": "assistant", "content": "根因：数据库未迁移……"}
+BAD_TOOL_MSG = {"role": "assistant", "content": None, "tool_calls": [
+    {"id": "c1", "type": "function", "function": {"name": "rm_rf", "arguments": "{}"}}]}
+def test_agent_two_steps(monkeypatch):
+    script = [TOOL_MSG, FINAL_MSG]              # 假模型的剧本：第 1 次要求调工具，第 2 次给结论
+    def fake_llm(messages):
+        return script.pop(0)                    # 每被调用一次，就按顺序取出一条
+    monkeypatch.setattr(agent, "call_llm", fake_llm)
+
+    def fake_run(*a, **k):                      # compose_ps 也不能真的去调 docker
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout=LINE_BACKEND + "\n", stderr="")
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+
+    result = agent.run_agent("登录返回 500")    # 执行
+
+    assert result["ok"] is True
+    assert result["steps"] == 2
+    assert "根因" in result["report"]
+
+def test_agent_max_step(monkeypatch):
+    def fake_llm(messages):
+        return TOOL_MSG
+    monkeypatch.setattr(agent, "call_llm", fake_llm)
+    def fake_tool(*a, **k):
+        return {"ok": True}
+    monkeypatch.setattr(agent, "run_tool", fake_tool)
+    result = agent.run_agent("登录返回500")
+    assert result["ok"] is False
+    assert result["steps"] == agent.MAX_STEPS
+
+def test_agent_bad_tool(monkeypatch):
+    script = [BAD_TOOL_MSG, FINAL_MSG]
+    seen = []
+    def fake_llm(messages):
+        seen.append(list(messages))
+        return script.pop(0)
+    monkeypatch.setattr(agent, "call_llm", fake_llm)
+    result = agent.run_agent("登录返回500")
+    assert result["ok"] is True
+    assert "不允许的工具" in seen[1][-1]['content']
