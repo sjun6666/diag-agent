@@ -209,3 +209,27 @@ def test_agent_bad_tool(monkeypatch):
     result = agent.run_agent("登录返回500")
     assert result["ok"] is True
     assert "不允许的工具" in seen[1][-1]['content']
+#新的
+import requests
+class FakeResp:
+    def __init__(self, data):
+        self.data = data
+        self.status_code = 200
+    def raise_for_status(self):
+        pass
+    def json(self):
+        return self.data
+def test_call_llm_ok(monkeypatch):
+    def fake_llm(*a,**kwargs):
+        return FakeResp({"choices": [{"message": FINAL_MSG}]})
+    monkeypatch.setattr(agent.requests, "post", fake_llm)
+
+    assert agent.call_llm([]) == FINAL_MSG
+
+def test_agent_llm_error(monkeypatch):
+    def fake_llm(*a):
+        raise requests.ConnectionError("断网")
+    monkeypatch.setattr(agent, "call_llm", fake_llm)
+    result = agent.run_agent("登录返回 500")
+    assert result["ok"] is False
+    assert "模型调用失败" in result["report"]

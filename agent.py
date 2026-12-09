@@ -1,7 +1,5 @@
 import json
-
-from twisted.conch.ssh.connection import messages
-
+import requests
 import tools
 
 TOOL_SPECS = [
@@ -17,7 +15,37 @@ TOOL_SPECS = [
             "tail": {"type": "integer", "minimum": 1, "maximum": 200, "description": "最近多少行，默认 100"}},
             "required": ["service"]}}},
 ]
+import os
+from dotenv import load_dotenv
+import requests
+import time
+load_dotenv()
+API_KEY = os.getenv("DEEPSEEK_API_KEY")
 
+
+def call_llm(messages):
+    if not API_KEY:
+        raise RuntimeError("没有配置 DEEPSEEK_API_KEY")
+    headers = {"Authorization": f"Bearer {API_KEY}"}
+    payload = {"model": "deepseek-chat", "messages": messages, "tools": TOOL_SPECS}
+    for attempt in range(3):
+        try:
+            response = requests.post(url="https://api.deepseek.com/chat/completions",headers=headers,json=payload,timeout=30)
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+            wait = 2** attempt
+            print(f"第{attempt+1}次失败（{type(e).__name__}),{wait}秒后重试")
+            time.sleep(wait)
+            continue
+        if response.status_code >=500:
+            wait = 2 ** attempt
+            print(f"第 {attempt + 1} 次失败（{response.status_code}），{wait} 秒后重试")
+            time.sleep(wait)
+            continue
+
+        response.raise_for_status()
+        data = response.json()
+        return data["choices"][0]["message"]
+    raise RuntimeError("调用 DeepSeek 失败，已重试 3 次")
 ALLOWED = {"compose_ps": tools.compose_ps, "compose_logs": tools.compose_logs}
 MAX_STEPS = 8
 
@@ -41,14 +69,15 @@ SYSTEM_PROMPT = ("你是后端故障排查助手。只能用提供的只读工�
 TOOL_MSG = {"role": "assistant", "content": None, "tool_calls": [
     {"id": "c1", "type": "function", "function": {"name": "compose_ps", "arguments": "{}"}}]}
 FINAL_MSG = {"role": "assistant", "content": "根因：数据库未迁移……"}
-def call_llm(messages):
-    raise NotImplementedError("第 3 步再接 DeepSeek")
 
 def run_agent(symptom):
     messages = [{"role":"system","content":SYSTEM_PROMPT},
                 {"role":"user","content":symptom}]
     for step in range(1,MAX_STEPS + 1):
-        msg = call_llm(messages)
+        try:
+            msg = call_llm(messages)
+        except (RuntimeError,requests.RequestException,KeyError) as e:
+            return {"ok": False, "report": f"模型调用失败: {e}", "steps": step}
         if not msg.get("tool_calls"):
             return {"ok":True,"report":msg["content"],"steps":step}
         messages.append(msg)
