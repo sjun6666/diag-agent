@@ -187,6 +187,7 @@ def test_agent_two_steps(monkeypatch):
     assert result["ok"] is True
     assert result["steps"] == 2
     assert "根因" in result["report"]
+    assert "seconds" in result
 
 def test_agent_max_step(monkeypatch):
     def fake_llm(messages):
@@ -233,3 +234,16 @@ def test_agent_llm_error(monkeypatch):
     result = agent.run_agent("登录返回 500")
     assert result["ok"] is False
     assert "模型调用失败" in result["report"]
+
+def test_logs_redact_value(monkeypatch):
+    calls = []
+
+    def fake_run(cmd, **k):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout='backend-1  | UserWarning: The value of SECRET_KEY is "changethis", for security, please change it', stderr="")
+
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result = tools.compose_logs("backend", 100)  # Act
+    assert "changethis" not in result["lines"][0]
+    assert "***" in result["lines"][0]

@@ -65,21 +65,24 @@ def run_tool(name,arguments):
     return result
 SYSTEM_PROMPT = ("你是后端故障排查助手。只能用提供的只读工具收集证据，不要猜测。"
                  "最后按这些字段输出诊断报告：症状、证据、根因、修复建议、验证方法、对应 runbook；"
-                 "证据不足时，根因写“无法确定”。")
+                 "证据不足时，根因写“无法确定”。"
+                 "只根据工具返回的证据下结论，没有证据的内容不要写。"
+                 "目前没有 runbook 工具，“对应 runbook”一栏写“无”。")
 TOOL_MSG = {"role": "assistant", "content": None, "tool_calls": [
     {"id": "c1", "type": "function", "function": {"name": "compose_ps", "arguments": "{}"}}]}
 FINAL_MSG = {"role": "assistant", "content": "根因：数据库未迁移……"}
 
 def run_agent(symptom):
+    start = time.perf_counter()
     messages = [{"role":"system","content":SYSTEM_PROMPT},
                 {"role":"user","content":symptom}]
     for step in range(1,MAX_STEPS + 1):
         try:
             msg = call_llm(messages)
         except (RuntimeError,requests.RequestException,KeyError) as e:
-            return {"ok": False, "report": f"模型调用失败: {e}", "steps": step}
+            return {"ok": False, "report": f"模型调用失败: {e}", "steps": step,"seconds": round(time.perf_counter() - start, 2)}
         if not msg.get("tool_calls"):
-            return {"ok":True,"report":msg["content"],"steps":step}
+            return {"ok":True,"report":msg["content"],"steps":step,"seconds": round(time.perf_counter() - start, 2)}
         messages.append(msg)
         for call in msg["tool_calls"]:
             call_id = call['id']
@@ -87,4 +90,4 @@ def run_agent(symptom):
             arguments = call["function"]["arguments"]
             result = run_tool(name, arguments)
             messages.append({"role":"tool","tool_call_id":call_id,"content":json.dumps(result,ensure_ascii=False)})
-    return {"ok":False,"report":"达到最大步数，无法确定","steps":MAX_STEPS}
+    return {"ok":False,"report":"达到最大步数，无法确定","steps":MAX_STEPS,"seconds": round(time.perf_counter() - start, 2)}

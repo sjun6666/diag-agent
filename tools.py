@@ -3,10 +3,11 @@ import subprocess
 import re
 TEMPLATE_DIR = r"C:\dev\full-stack-fastapi-template"
 
-
 ALLOWED_SERVICES = {"backend", "db", "proxy"}   # 最小暴露：只开放诊断需要的
 MAX_TAIL = 200
 SECRET_PATTERN = re.compile(r"(password|passwd|secret|token|api_key)(\s*[=:]\s*)\S+", re.IGNORECASE)
+VALUE_PATTERN = re.compile(r'(value of \w+ is )"[^"]*"', re.IGNORECASE)
+
 def _run(cmd):
     try:
         r = subprocess.run(cmd, cwd=TEMPLATE_DIR, capture_output=True, text=True, timeout=10, encoding="utf-8",
@@ -61,10 +62,13 @@ def compose_logs(service,tail=100):
     if not res["ok"]:
         return res
     lines = []
+
     for line in res["stdout"].splitlines():
         if not line.strip():
             continue
-        lines.append(SECRET_PATTERN.sub(r"\1\2***", line))
+        line = SECRET_PATTERN.sub(r"\1\2***", line)
+        line = VALUE_PATTERN.sub(r'\1"***"', line)
+        lines.append(line)
 
     return {"ok": True, "service": service, "lines": lines}
 
