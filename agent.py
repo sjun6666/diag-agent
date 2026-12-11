@@ -71,13 +71,23 @@ SYSTEM_PROMPT = ("你是后端故障排查助手。只能用提供的只读工�
                  "只根据工具返回的证据下结论，没有证据的内容不要写。"
                  "目前没有 runbook 工具，“对应 runbook”一栏写“无”。"
                  "判断表是否存在、迁移是否执行时，调用 list_tables 查看当前状态；日志可能是历史记录，以当前状态为准。")
-TOOL_MSG = {"role": "assistant", "content": None, "tool_calls": [
-    {"id": "c1", "type": "function", "function": {"name": "compose_ps", "arguments": "{}"}}],
-            "type": "function", "function": {
+TOOL_SPECS = [
+    {"type": "function", "function": {
+        "name": "compose_ps",
+        "description": "查看所有容器的状态（服务名、状态、健康、退出码）。排查时先调用它。",
+        "parameters": {"type": "object", "properties": {}, "required": []}}},
+    {"type": "function", "function": {
+        "name": "compose_logs",
+        "description": "读取某个服务最近的日志（已脱敏）。",
+        "parameters": {"type": "object", "properties": {
+            "service": {"type": "string", "enum": ["backend", "db", "proxy"], "description": "服务名"},
+            "tail": {"type": "integer", "minimum": 1, "maximum": 200, "description": "最近多少行，默认 100"}},
+            "required": ["service"]}}},                    # ← 这一项结尾的逗号
+    {"type": "function", "function": {                     # ← 新加的第 3 项从这里开始
         "name": "list_tables",
         "description": "列出数据库里当前存在的表（只读）。用来判断表是否存在、迁移是否执行过；数据库连不上时返回错误。",
-        "parameters": {"type": "object", "properties": {}, "required": []}}
-            }
+        "parameters": {"type": "object", "properties": {}, "required": []}}},
+]                                                          # ← 列表在这里结束
 FINAL_MSG = {"role": "assistant", "content": "根因：数据库未迁移……"}
 
 def run_agent(symptom):

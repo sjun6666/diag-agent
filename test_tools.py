@@ -284,3 +284,6 @@ def test_list_tables_db_down(monkeypatch):
     result = tools.list_tables()
     assert result['ok'] is False
     assert "connection" in result["error"]
+def test_tools_registered():
+    names = [t["function"]["name"] for t in agent.TOOL_SPECS]
+    assert set(names) == set(agent.ALLOWED)
