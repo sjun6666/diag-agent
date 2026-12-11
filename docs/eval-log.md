@@ -2,3 +2,4 @@
 |---|---|---|---|---|---|---|
 | 12/10 | F1 删表 | 3 | 未记录 | 无法确定 | relation "user" does not exist | 故障期间运行；缺 list_tables，推不到"未迁移" |
 | 12/10 | 恢复后误跑 | 3 | 11.56 | （不计入） | 同上，来自历史日志 | 恢复后仍判表缺失：Agent 区分不了历史日志和当前状态 |
+| 12/11 | F1 删表 | 3 | 9.75 | 正确 | list_tables 返回 []；relation "user" does not exist | 补上 list_tables 后第一次判正确 |
