@@ -2,11 +2,23 @@ import json
 import subprocess
 import re
 TEMPLATE_DIR = r"C:\dev\full-stack-fastapi-template"
-
+LIST_TABLES_SQL = "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"
+# 命令：["docker", "compose", "exec", "-T", "db", "psql", "-U", "postgres", "-d", "app", "-t", "-A", "-c", LIST_TABLES_SQL]
 ALLOWED_SERVICES = {"backend", "db", "proxy"}   # 最小暴露：只开放诊断需要的
 MAX_TAIL = 200
 SECRET_PATTERN = re.compile(r"(password|passwd|secret|token|api_key)(\s*[=:]\s*)\S+", re.IGNORECASE)
 VALUE_PATTERN = re.compile(r'(value of \w+ is )"[^"]*"', re.IGNORECASE)
+
+
+def list_tables():
+
+    cmd=["docker", "compose", "exec", "-T", "db", "psql", "-U", "postgres", "-d", "app", "-t", "-A", "-c", LIST_TABLES_SQL]
+    result=_run(cmd)
+    if not result["ok"]:
+        return result
+    else:
+        tables = [line.strip() for line in result["stdout"].splitlines() if line.strip()]
+    return {"ok": True, "tables": tables}
 
 def _run(cmd):
     try:

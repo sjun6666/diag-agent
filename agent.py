@@ -46,7 +46,9 @@ def call_llm(messages):
         data = response.json()
         return data["choices"][0]["message"]
     raise RuntimeError("调用 DeepSeek 失败，已重试 3 次")
-ALLOWED = {"compose_ps": tools.compose_ps, "compose_logs": tools.compose_logs}
+ALLOWED = {"compose_ps": tools.compose_ps,
+           "compose_logs": tools.compose_logs,
+           "list_tables": tools.list_tables}
 MAX_STEPS = 8
 
 def run_tool(name,arguments):
@@ -67,9 +69,15 @@ SYSTEM_PROMPT = ("你是后端故障排查助手。只能用提供的只读工�
                  "最后按这些字段输出诊断报告：症状、证据、根因、修复建议、验证方法、对应 runbook；"
                  "证据不足时，根因写“无法确定”。"
                  "只根据工具返回的证据下结论，没有证据的内容不要写。"
-                 "目前没有 runbook 工具，“对应 runbook”一栏写“无”。")
+                 "目前没有 runbook 工具，“对应 runbook”一栏写“无”。"
+                 "判断表是否存在、迁移是否执行时，调用 list_tables 查看当前状态；日志可能是历史记录，以当前状态为准。")
 TOOL_MSG = {"role": "assistant", "content": None, "tool_calls": [
-    {"id": "c1", "type": "function", "function": {"name": "compose_ps", "arguments": "{}"}}]}
+    {"id": "c1", "type": "function", "function": {"name": "compose_ps", "arguments": "{}"}}],
+            "type": "function", "function": {
+        "name": "list_tables",
+        "description": "列出数据库里当前存在的表（只读）。用来判断表是否存在、迁移是否执行过；数据库连不上时返回错误。",
+        "parameters": {"type": "object", "properties": {}, "required": []}}
+            }
 FINAL_MSG = {"role": "assistant", "content": "根因：数据库未迁移……"}
 
 def run_agent(symptom):
