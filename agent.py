@@ -1,5 +1,10 @@
 import json
+import os
+import time
+
 import requests
+from dotenv import load_dotenv
+
 import tools
 
 TOOL_SPECS = [
@@ -15,10 +20,7 @@ TOOL_SPECS = [
             "tail": {"type": "integer", "minimum": 1, "maximum": 200, "description": "最近多少行，默认 100"}},
             "required": ["service"]}}},
 ]
-import os
-from dotenv import load_dotenv
-import requests
-import time
+
 load_dotenv()
 API_KEY = os.getenv("DEEPSEEK_API_KEY")
 
