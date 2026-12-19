@@ -1,7 +1,15 @@
 import json
+import os
 import subprocess
 import re
-TEMPLATE_DIR = r"C:\dev\full-stack-fastapi-template"
+DEFAULT_TEMPLATE_DIR = os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "full-stack-fastapi-template")
+)
+
+
+def template_dir():
+    # 先读环境变量 TEMPLATE_DIR；没配置时，默认模板项目和本项目在同一个上级目录下
+    return os.getenv("TEMPLATE_DIR", DEFAULT_TEMPLATE_DIR)
 LIST_TABLES_SQL = "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"
 # 命令：["docker", "compose", "exec", "-T", "db", "psql", "-U", "postgres", "-d", "app", "-t", "-A", "-c", LIST_TABLES_SQL]
 ALLOWED_SERVICES = {"backend", "db", "proxy"}   # 最小暴露：只开放诊断需要的
@@ -22,7 +30,7 @@ def list_tables():
 
 def _run(cmd):
     try:
-        r = subprocess.run(cmd, cwd=TEMPLATE_DIR, capture_output=True, text=True, timeout=10, encoding="utf-8",
+        r = subprocess.run(cmd, cwd=template_dir(), capture_output=True, text=True, timeout=10, encoding="utf-8",
                            errors="replace")
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": "Docker 命令超时（10 秒）"}
