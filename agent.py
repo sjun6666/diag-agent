@@ -1,7 +1,7 @@
 import json
 import os
 import time
-
+import sys
 import requests
 from dotenv import load_dotenv
 
@@ -111,3 +111,11 @@ def run_agent(symptom):
             result = run_tool(name, arguments)
             messages.append({"role":"tool","tool_call_id":call_id,"content":json.dumps(result,ensure_ascii=False)})
     return {"ok":False,"report":"达到最大步数，无法确定","steps":MAX_STEPS,"seconds": round(time.perf_counter() - start, 2)}
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        symptom = sys.argv[1]        # 空 1：命令行传进来的第 1 个参数
+    else:
+        symptom = "登录接口返回 500，后端健康检查正常"        # 空 2：默认症状（一个字符串）
+    result = run_agent(symptom)            # 空 3：调用 Agent，把症状传进去
+    print(json.dumps(result,ensure_ascii=False,indent=2))               # 空 4：用 json.dumps 打印 result，中文正常显示、缩进 2
