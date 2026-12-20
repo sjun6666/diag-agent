@@ -287,3 +287,17 @@ def test_list_tables_db_down(monkeypatch):
 def test_tools_registered():
     names = [t["function"]["name"] for t in agent.TOOL_SPECS]
     assert set(names) == set(agent.ALLOWED)
+
+def test_compose_logs_masks_multi_word_value(monkeypatch):
+    line = ('backend-1  | /app/app/core/config.py:75: UserWarning: '
+            'The value of DATABASE_URL password is "fake-pw-123", for security, please change it')
+
+    class FakeCompleted:
+        returncode = 0
+        stdout = line + "\n"
+        stderr = ""
+
+    monkeypatch.setattr(tools.subprocess, "run", lambda *args, **kwargs: FakeCompleted())
+    result = tools.compose_logs("backend", 10)
+    assert "fake-pw-123" not in str(result)
+    assert '"***"' in str(result)

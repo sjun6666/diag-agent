@@ -15,7 +15,7 @@ LIST_TABLES_SQL = "SELECT tablename FROM pg_tables WHERE schemaname = 'public' O
 ALLOWED_SERVICES = {"backend", "db", "proxy"}   # 最小暴露：只开放诊断需要的
 MAX_TAIL = 200
 SECRET_PATTERN = re.compile(r"(password|passwd|secret|token|api_key)(\s*[=:]\s*)\S+", re.IGNORECASE)
-VALUE_PATTERN = re.compile(r'(value of \w+ is )"[^"]*"', re.IGNORECASE)
+VALUE_PATTERN = re.compile(r'(value of [\w ]+? is )"[^"]*"', re.IGNORECASE)
 
 
 def list_tables():
