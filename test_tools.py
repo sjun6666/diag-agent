@@ -241,11 +241,11 @@ def test_logs_redact_value(monkeypatch):
     def fake_run(cmd, **k):
         calls.append(cmd)
         return subprocess.CompletedProcess(args=[], returncode=0,
-                                           stdout='backend-1  | UserWarning: The value of SECRET_KEY is "changethis", for security, please change it', stderr="")
+                                           stdout='backend-1  | UserWarning: The value of SECRET_KEY is "fake-secret-123", for security, please change it', stderr="")
 
     monkeypatch.setattr(tools.subprocess, "run", fake_run)
     result = tools.compose_logs("backend", 100)  # Act
-    assert "changethis" not in result["lines"][0]
+    assert "fake-secret-123" not in result["lines"][0]
     assert "***" in result["lines"][0]
 #新的
 def test_list_tables_ok(monkeypatch):

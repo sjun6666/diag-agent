@@ -124,7 +124,7 @@ Agent 的作用：按固定顺序自动执行**只读**检查，找出关键证�
 - 预期常驻服务清单（db、backend、proxy、adminer、mailpit），playwright 退出属正常，避免误判
 - 日志噪音：healthcheck 每几秒一条 200，tail 少时会挤掉真实报错 → 考虑过滤 health-check 行，或优先返回含 ERROR/Traceback 的行
 - F1 的注入方式、F3–F5 的现象，都要亲手注入验证（F3 定在 12/4）
-- 脱敏漏洞：日志里 `XXX is "..."` 格式没被正则覆盖（冒烟测试漏出了默认值 changethis）→ 补测试、扩展正则
+- 脱敏漏洞：日志里 `XXX is "..."` 格式没被正则覆盖（冒烟测试漏出了默认值 默认密码）→ 补测试、扩展正则
 - 幻觉：没有 runbook 工具时编造了 runbook 章节 → prompt 要求无证据不写 / 加 search_runbook
 - 记录每次运行的耗时、轮数、token 用量
 - 人工抽查的比例
