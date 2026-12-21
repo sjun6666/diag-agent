@@ -301,3 +301,26 @@ def test_compose_logs_masks_multi_word_value(monkeypatch):
     result = tools.compose_logs("backend", 10)
     assert "fake-pw-123" not in str(result)
     assert '"***"' in str(result)
+#新的
+def test_call_llm_ok(monkeypatch):
+    def fake_llm(*a,**kwargs):
+        return FakeResp({"choices": [{"message": FINAL_MSG}]})
+    monkeypatch.setattr(agent.requests, "post", fake_llm)
+
+    assert agent.call_llm([]) == FINAL_MSG
+
+def test_call_llm_retry_then_ok(monkeypatch):
+    calls = []
+    def fake_llm(url,**kwargs):
+        calls.append(url)
+        if len(calls) == 1:
+            raise requests.exceptions.ConnectionError("boom")
+        return FakeResp({"choices": [{"message": FINAL_MSG}]})
+    waits = []
+    monkeypatch.setattr(agent.time, "sleep", lambda s: waits.append(s))
+    monkeypatch.setattr(agent, "API_KEY", "fake-key")
+    monkeypatch.setattr(agent.requests, "post", fake_llm)
+    assert agent.call_llm([]) == FINAL_MSG
+    assert waits == [1]
+    assert len(calls) == 2
+
