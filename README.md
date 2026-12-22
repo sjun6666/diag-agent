@@ -108,7 +108,7 @@ docker compose ps -a
 
 ```powershell
 cd ..
-git clone <本项目仓库地址> diag-agent
+git clone https://github.com/sjun6666/diag-agent.git
 cd diag-agent
 ```
 
