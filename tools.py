@@ -52,19 +52,16 @@ def compose_ps():
         if not line.strip():
             continue
         json_data = json.loads(line)
-        # 2. json.loads(line) 得到一个字典
         service = json_data["Service"]
         state = json_data["State"]
         health = json_data["Health"]
         exit_code = json_data["ExitCode"]
-        # 3. 只挑 Service、State、Health、ExitCode 这 4 个字段，
         containers.append({
             "service": service,
             "state": state,
             "health": health,
             "exit_code": exit_code,
         })
-        #    改成 service、state、health、exit_code，放进 containers
 
     return {"ok": True, "containers": containers}
 def compose_logs(service,tail=100):

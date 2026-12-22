@@ -4,23 +4,7 @@ import time
 import sys
 import requests
 from dotenv import load_dotenv
-
 import tools
-
-TOOL_SPECS = [
-    {"type": "function", "function": {
-        "name": "compose_ps",
-        "description": "查看所有容器的状态（服务名、状态、健康、退出码）。排查时先调用它。",
-        "parameters": {"type": "object", "properties": {}, "required": []}}},
-    {"type": "function", "function": {
-        "name": "compose_logs",
-        "description": "读取某个服务最近的日志（已脱敏）。",
-        "parameters": {"type": "object", "properties": {
-            "service": {"type": "string", "enum": ["backend", "db", "proxy"], "description": "服务名"},
-            "tail": {"type": "integer", "minimum": 1, "maximum": 200, "description": "最近多少行，默认 100"}},
-            "required": ["service"]}}},
-]
-
 load_dotenv()
 API_KEY = os.getenv("DEEPSEEK_API_KEY")
 
@@ -84,13 +68,12 @@ TOOL_SPECS = [
         "parameters": {"type": "object", "properties": {
             "service": {"type": "string", "enum": ["backend", "db", "proxy"], "description": "服务名"},
             "tail": {"type": "integer", "minimum": 1, "maximum": 200, "description": "最近多少行，默认 100"}},
-            "required": ["service"]}}},                    # ← 这一项结尾的逗号
-    {"type": "function", "function": {                     # ← 新加的第 3 项从这里开始
+            "required": ["service"]}}},
+    {"type": "function", "function": {
         "name": "list_tables",
         "description": "列出数据库里当前存在的表（只读）。用来判断表是否存在、迁移是否执行过；数据库连不上时返回错误。",
         "parameters": {"type": "object", "properties": {}, "required": []}}},
-]                                                          # ← 列表在这里结束
-FINAL_MSG = {"role": "assistant", "content": "根因：数据库未迁移……"}
+]
 
 def run_agent(symptom):
     start = time.perf_counter()
@@ -114,8 +97,8 @@ def run_agent(symptom):
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
-        symptom = sys.argv[1]        # 空 1：命令行传进来的第 1 个参数
+        symptom = sys.argv[1]        #命令行传进来的第 1 个参数
     else:
-        symptom = "登录接口返回 500，后端健康检查正常"        # 空 2：默认症状（一个字符串）
-    result = run_agent(symptom)            # 空 3：调用 Agent，把症状传进去
-    print(json.dumps(result,ensure_ascii=False,indent=2))               # 空 4：用 json.dumps 打印 result，中文正常显示、缩进 2
+        symptom = "登录接口返回 500，后端健康检查正常"        #默认症状（一个字符串）
+    result = run_agent(symptom)            #调用 Agent，把症状传进去
+    print(json.dumps(result,ensure_ascii=False,indent=2))               #用json.dumps 打印 result，中文正常显示、缩进 2

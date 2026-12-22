@@ -86,7 +86,6 @@ def test_logs_tail_clamped(monkeypatch):
     monkeypatch.setattr(tools.subprocess, "run", fake_run)
     tools.compose_logs("backend", tail=1000)  # Act
     assert "200" in calls[0]
-#新的
 def test_run_timeout(monkeypatch):
     def fake_run(*a, **k):
         raise subprocess.TimeoutExpired(cmd="docker", timeout=10)    # 准备
@@ -143,7 +142,6 @@ def test_logs_service_int(monkeypatch):
     result=tools.compose_logs(123, 100)
     assert result["ok"] is False
     assert calls==[]
-#新的
 
 def test_run_tool_unknown(monkeypatch):
     result=agent.run_tool("rm_rf","{}")
@@ -165,7 +163,6 @@ def test_run_tool_ok(monkeypatch):
     result=agent.run_tool("compose_logs", '{"service": "backend", "tail": 5}')
     assert result["ok"] is True
     assert result["lines"] == ["backend-1 | hello"]
-#新的
 TOOL_MSG = {"role": "assistant", "content": None, "tool_calls": [
     {"id": "c1", "type": "function", "function": {"name": "compose_ps", "arguments": "{}"}}]}
 FINAL_MSG = {"role": "assistant", "content": "根因：数据库未迁移……"}
@@ -210,7 +207,6 @@ def test_agent_bad_tool(monkeypatch):
     result = agent.run_agent("登录返回500")
     assert result["ok"] is True
     assert "不允许的工具" in seen[1][-1]['content']
-#新的
 import requests
 class FakeResp:
     def __init__(self, data):
@@ -248,7 +244,6 @@ def test_logs_redact_value(monkeypatch):
     result = tools.compose_logs("backend", 100)  # Act
     assert "fake-secret-123" not in result["lines"][0]
     assert "***" in result["lines"][0]
-#新的
 def test_list_tables_ok(monkeypatch):
     calls = []
     def fake_run(cmd, **k):
