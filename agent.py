@@ -77,6 +77,7 @@ TOOL_SPECS = [
 ]
 
 def run_agent(symptom):
+    trace=[]
     start = time.perf_counter()
     messages = [{"role":"system","content":SYSTEM_PROMPT},
                 {"role":"user","content":symptom}]
@@ -84,17 +85,26 @@ def run_agent(symptom):
         try:
             msg = call_llm(messages)
         except (RuntimeError,requests.RequestException,KeyError) as e:
-            return {"ok": False, "report": f"模型调用失败: {e}", "steps": step,"seconds": round(time.perf_counter() - start, 2)}
+
+            return {"ok": False, "report": f"模型调用失败: {e}", "steps": step,"seconds": round(time.perf_counter() - start, 2), "model": MODEL, "trace": trace}
         if not msg.get("tool_calls"):
-            return {"ok":True,"report":msg["content"],"steps":step,"seconds": round(time.perf_counter() - start, 2)}
+            return {"ok":True,"report":msg["content"],"steps":step,"seconds": round(time.perf_counter() - start, 2), "model": MODEL, "trace": trace}
         messages.append(msg)
         for call in msg["tool_calls"]:
             call_id = call['id']
             name = call['function']['name']
             arguments = call["function"]["arguments"]
+            tool_start = time.perf_counter()
             result = run_tool(name, arguments)
+            trace.append({
+                "step": step,
+                "tool": name,
+                "arguments": arguments,
+                "ok": result["ok"],
+                "seconds":round(time.perf_counter() - tool_start, 2),
+            })
             messages.append({"role":"tool","tool_call_id":call_id,"content":json.dumps(result,ensure_ascii=False)})
-    return {"ok":False,"report":"达到最大步数，无法确定","steps":MAX_STEPS,"seconds": round(time.perf_counter() - start, 2)}
+    return {"ok":False,"report":"达到最大步数，无法确定","steps":MAX_STEPS,"seconds": round(time.perf_counter() - start, 2), "model": MODEL, "trace": trace}
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:

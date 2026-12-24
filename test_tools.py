@@ -185,6 +185,8 @@ def test_agent_two_steps(monkeypatch):
     assert result["steps"] == 2
     assert "根因" in result["report"]
     assert "seconds" in result
+    assert len(result["trace"])==1
+    assert result["trace"][0]["tool"] == "compose_ps"
 
 def test_agent_max_step(monkeypatch):
     def fake_llm(messages):
@@ -231,6 +233,26 @@ def test_agent_llm_error(monkeypatch):
     result = agent.run_agent("登录返回 500")
     assert result["ok"] is False
     assert "模型调用失败" in result["report"]
+
+def test_agent_error_keeps_trace(monkeypatch):
+    calls=[]
+    def fake_llm(*a,**kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            return TOOL_MSG
+        else:
+            raise requests.ConnectionError("断网")
+    monkeypatch.setattr(agent, "call_llm", fake_llm)
+    def fake_run(*a, **k):                      # compose_ps 也不能真的去调 docker
+        return subprocess.CompletedProcess(args=[], returncode=0,
+                                           stdout=LINE_BACKEND + "\n", stderr="")
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result=agent.run_agent("登录返回500")
+    assert result["ok"] is False
+    assert result["steps"] == 2
+    assert len(result["trace"])==1
+    assert result["trace"][0]["tool"] == "compose_ps"
+
 
 def test_logs_redact_value(monkeypatch):
     calls = []
