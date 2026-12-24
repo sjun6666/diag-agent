@@ -7,13 +7,14 @@ from dotenv import load_dotenv
 import tools
 load_dotenv()
 API_KEY = os.getenv("DEEPSEEK_API_KEY")
+MODEL=os.getenv("DEEPSEEK_MODEL","deepseek-flash")
 
 
 def call_llm(messages):
     if not API_KEY:
         raise RuntimeError("没有配置 DEEPSEEK_API_KEY")
     headers = {"Authorization": f"Bearer {API_KEY}"}
-    payload = {"model": "deepseek-chat", "messages": messages, "tools": TOOL_SPECS}
+    payload = {"model":MODEL, "messages": messages, "tools": TOOL_SPECS,"thinking":{"type": "disabled"}}
     for attempt in range(3):
         try:
             response = requests.post(url="https://api.deepseek.com/chat/completions",headers=headers,json=payload,timeout=30)

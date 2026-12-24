@@ -314,3 +314,14 @@ def test_call_llm_retry_then_ok(monkeypatch):
     assert waits == [1]
     assert len(calls) == 2
 
+def test_call_llm_payload(monkeypatch):
+    sent={}
+    def post(*args, **kwargs):
+        sent.update(kwargs["json"])
+        return FakeResp({"choices": [{"message": FINAL_MSG}]})
+    monkeypatch.setattr(agent, "API_KEY", "fake-key")
+    monkeypatch.setattr(agent.requests, "post", post)
+    agent.call_llm([])
+    assert sent['model'] == agent.MODEL
+    assert sent['thinking'] == {"type": "disabled"}
+
