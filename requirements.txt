@@ -1,3 +1,4 @@
 requests==2.32.3
 python-dotenv==0.21.0
 pytest==7.4.4
+mcp==2.4.1
