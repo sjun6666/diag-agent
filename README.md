@@ -145,7 +145,7 @@ DEEPSEEK_API_KEY=your-deepseek-api-key
 python agent.py "登录接口返回 500，但后端健康检查正常"
 ```
 
-程序以 JSON 格式输出诊断结果，包含以下 6 个字段：
+程序以 JSON 格式输出诊断结果，包含以下 7 个字段：
 
 | 字段 | 含义 |
 |---|---|
@@ -154,13 +154,14 @@ python agent.py "登录接口返回 500，但后端健康检查正常"
 | `steps` | 模型调用次数，包括最后生成报告的一次 |
 | `seconds` | 本次排查的总耗时，单位为秒，保留两位小数 |
 | `model` | 本次使用的模型 |
-| `trace` | 工具调用记录：第几步、工具名、参数、是否成功、耗时。不保存工具返回的原文 |
+| `trace` | 工具调用记录：第几步、工具名、参数、是否成功、耗时、失败类别。不保存工具返回的原文 |
+| `error_type` | 失败类别。正常结束是 `null`；`model_error` 是模型调用失败；`max_steps` 是达到最大步数仍没有结论 |
 
 如果只需要运行测试，无需安装或启动 Docker，也无需真实的 DeepSeek API Key，具体操作见下方测试章节。
 
 ## 测试
 
-项目包含 33 个 pytest 测试。在项目根目录运行：
+项目包含 38 个 pytest 测试。在项目根目录运行：
 
 ```powershell
 pip install -r requirements.txt

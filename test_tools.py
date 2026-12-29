@@ -198,6 +198,7 @@ def test_agent_max_step(monkeypatch):
     result = agent.run_agent("登录返回500")
     assert result["ok"] is False
     assert result["steps"] == agent.MAX_STEPS
+    assert result["error_type"]=="max_steps"
 
 def test_agent_bad_tool(monkeypatch):
     script = [BAD_TOOL_MSG, FINAL_MSG]
@@ -209,6 +210,7 @@ def test_agent_bad_tool(monkeypatch):
     result = agent.run_agent("登录返回500")
     assert result["ok"] is True
     assert "不允许的工具" in seen[1][-1]['content']
+    assert result["trace"][0]["error_type"] == "not_allowed"
 import requests
 class FakeResp:
     def __init__(self, data):
@@ -233,6 +235,7 @@ def test_agent_llm_error(monkeypatch):
     result = agent.run_agent("登录返回 500")
     assert result["ok"] is False
     assert "模型调用失败" in result["report"]
+    assert result["error_type"]=="model_error"
 
 def test_agent_error_keeps_trace(monkeypatch):
     calls=[]

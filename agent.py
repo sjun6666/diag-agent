@@ -40,17 +40,17 @@ MAX_STEPS = 8
 
 def run_tool(name,arguments):
     if name not in ALLOWED:
-        return {"ok": False,"error":f"不允许的工具:{name}"}
+        return {"ok": False,"error":f"不允许的工具:{name}","error_type": "not_allowed"}
     try:
         parms = json.loads(arguments or "{}")
     except json.decoder.JSONDecodeError:
-        return {"ok":False,"error":"json解码失败"}
+        return {"ok":False,"error":"json解码失败","error_type": "bad_arguments"}
     if type(parms) is not dict:
-        return {"ok":False,"error":"parms类型出错"}
+        return {"ok":False,"error":"parms类型出错","error_type": "bad_arguments"}
     try:
         result=ALLOWED[name](**parms)
     except TypeError as e:
-        return {"ok":False,"error":f"参数错误：{e}"}
+        return {"ok":False,"error":f"参数错误：{e}","error_type": "bad_arguments"}
     return result
 SYSTEM_PROMPT = ("你是后端故障排查助手。只能用提供的只读工具收集证据，不要猜测。"
                  "最后按这些字段输出诊断报告：症状、证据、根因、修复建议、验证方法、对应 runbook；"
@@ -86,9 +86,9 @@ def run_agent(symptom):
             msg = call_llm(messages)
         except (RuntimeError,requests.RequestException,KeyError) as e:
 
-            return {"ok": False, "report": f"模型调用失败: {e}", "steps": step,"seconds": round(time.perf_counter() - start, 2), "model": MODEL, "trace": trace}
+            return {"ok": False, "report": f"模型调用失败: {e}", "steps": step,"seconds": round(time.perf_counter() - start, 2), "model": MODEL, "trace": trace,"error_type": "model_error"}
         if not msg.get("tool_calls"):
-            return {"ok":True,"report":msg["content"],"steps":step,"seconds": round(time.perf_counter() - start, 2), "model": MODEL, "trace": trace}
+            return {"ok":True,"report":msg["content"],"steps":step,"seconds": round(time.perf_counter() - start, 2), "model": MODEL, "trace": trace,"error_type": None}
         messages.append(msg)
         for call in msg["tool_calls"]:
             call_id = call['id']
@@ -102,9 +102,10 @@ def run_agent(symptom):
                 "arguments": arguments,
                 "ok": result["ok"],
                 "seconds":round(time.perf_counter() - tool_start, 2),
+                "error_type": None if result["ok"] else result.get("error_type", "tool_error"),
             })
             messages.append({"role":"tool","tool_call_id":call_id,"content":json.dumps(result,ensure_ascii=False)})
-    return {"ok":False,"report":"达到最大步数，无法确定","steps":MAX_STEPS,"seconds": round(time.perf_counter() - start, 2), "model": MODEL, "trace": trace}
+    return {"ok":False,"report":"达到最大步数，无法确定","steps":MAX_STEPS,"seconds": round(time.perf_counter() - start, 2), "model": MODEL, "trace": trace,"error_type": "max_steps"}
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
