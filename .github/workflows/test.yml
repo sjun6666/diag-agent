@@ -1,0 +1,17 @@
+name: tests
+
+on: [push, pull_request]        # 每次推送都跑
+
+permissions:
+  contents: read                # 只给它读代码的权限
+
+jobs:
+  test:
+    runs-on: ubuntu-latest      # GitHub 临时开的 Linux 机器
+    steps:
+      - uses: actions/checkout@v7        # 下载仓库代码
+      - uses: actions/setup-python@v7    # 装 Python
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q

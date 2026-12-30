@@ -1,5 +1,6 @@
 # 故障排查 Agent
 
+[![tests](https://github.com/sjun6666/diag-agent/actions/workflows/test.yml/badge.svg)](https://github.com/sjun6666/diag-agent/actions/workflows/test.yml)
 ## 简介与效果
 
 基于 DeepSeek 工具调用实现的故障排查 Agent，用于排查 Docker Compose 环境下 full-stack-fastapi-template 项目的后端故障。
@@ -171,7 +172,7 @@ python mcp_client.py
 ## 测试
 
 项目包含 41 个 pytest 测试。在项目根目录运行：
-
+每次推送后，GitHub Actions 会在干净的 Linux 环境里自动运行全部测试。
 ```powershell
 pip install -r requirements.txt
 $env:DEEPSEEK_API_KEY="test-only"
