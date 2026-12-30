@@ -83,7 +83,7 @@ steps 是调用模型的次数，包括最后生成报告的一次；一次调�
 
 ### 1. 环境要求
 
-- Python（本地测试版本为 3.12.7）
+- Python 3.11 或更高（本地测试版本为 3.12.7）
 - Git
 - Docker 和 Docker Compose
 - DeepSeek API Key
@@ -158,10 +158,19 @@ python agent.py "登录接口返回 500，但后端健康检查正常"
 | `error_type` | 失败类别。正常结束是 `null`；`model_error` 是模型调用失败；`max_steps` 是达到最大步数仍没有结论 |
 
 如果只需要运行测试，无需安装或启动 Docker，也无需真实的 DeepSeek API Key，具体操作见下方测试章节。
+### 7. 通过 MCP 使用
 
+`mcp_server.py` 通过 MCP 提供 `compose_ps`、`compose_logs`、`list_tables` 三个只读工具，其他支持 MCP 的 AI 应用配置好就能直接调用。
+运行客户端示例，它会自动启动服务、列出工具，再依次调用：
+
+```powershell
+python mcp_client.py
+```
+
+服务白名单、行数上限和日志脱敏都写在 `tools.py` 里，直接运行 Agent 和通过 MCP 调用都会经过。
 ## 测试
 
-项目包含 38 个 pytest 测试。在项目根目录运行：
+项目包含 41 个 pytest 测试。在项目根目录运行：
 
 ```powershell
 pip install -r requirements.txt
