@@ -159,6 +159,7 @@ python agent.py "登录接口返回 500，但后端健康检查正常"
 | `error_type` | 失败类别。正常结束是 `null`；`model_error` 是模型调用失败；`max_steps` 是达到最大步数仍没有结论 |
 
 如果只需要运行测试，无需安装或启动 Docker，也无需真实的 DeepSeek API Key，具体操作见下方测试章节。
+
 ### 7. 通过 MCP 使用
 
 `mcp_server.py` 通过 MCP 提供 `compose_ps`、`compose_logs`、`list_tables` 三个只读工具，其他支持 MCP 的 AI 应用配置好就能直接调用。
@@ -169,6 +170,7 @@ python mcp_client.py
 ```
 
 服务白名单、行数上限和日志脱敏都写在 `tools.py` 里，直接运行 Agent 和通过 MCP 调用都会经过。
+
 ### 8. 自动跑一轮 F3
 
 ```powershell
@@ -179,10 +181,10 @@ python auto_eval.py 2
 屏幕上显示每一步的结果和诊断报告，完整记录存到 `eval_runs/`。
 
 判定由人工完成，标准见 [docs/eval-log.md](docs/eval-log.md)。
+
 ## 测试
 
-项目包含 42 个 pytest 测试。在项目根目录运行：
-每次推送后，GitHub Actions 会在干净的 Linux 环境里自动运行全部测试。
+项目包含 42 个 pytest 测试，每次推送后 GitHub Actions 会自动运行。本地在项目根目录运行：
 ```powershell
 pip install -r requirements.txt
 $env:DEEPSEEK_API_KEY="test-only"
@@ -217,4 +219,4 @@ Remove-Item Env:DEEPSEEK_API_KEY
 
 ### 下一步
 
-F3 已经可以用 auto_eval.py 自动跑完一轮。下一步把重建后的日志检查也写进脚本，再覆盖 F1 和缺少单张表的故障。、基线检查、Agent 运行和环境恢复等步骤整合为自动化评估脚本，减少人工操作带来的误差，提高评估的可复现性。
+F3 已经可以用 `auto_eval.py` 自动跑完一轮。下一步把重建后的日志检查也写进脚本，再覆盖 F1 和缺少单张表的故障。
