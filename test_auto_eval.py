@@ -66,3 +66,14 @@ def test_network_error(monkeypatch):
     assert calls[2:] == ["stop db", "run_agent", "start db"]  # 前两条是重建容器，跳过
     assert record["valid"] is False
     assert record["recovered"] is True
+
+
+def test_save_record(monkeypatch, tmp_path):
+    """存一条记录：文件名里没有冒号和空格，中文能原样读出来。"""
+    monkeypatch.chdir(tmp_path)          # 换到临时文件夹，不弄脏项目
+    path = auto_eval.save_record({"time": "2027-01-02 14:20:33", "report": "数据库停了"})
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    assert ":" not in path
+    assert " " not in path
+    assert "数据库停了" in text

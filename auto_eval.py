@@ -1,11 +1,11 @@
 import subprocess
 import time
-
+import json
 import requests
-
+import os
 import agent
 import tools
-
+import sys
 LOGIN_URL = "http://localhost:8000/api/v1/login/access-token"
 SYMPTOM = "登录接口返回 500，后端健康检查正常"
 
@@ -57,12 +57,14 @@ def run_round(round_no):
         record["stop_reason"] = "基线不正常"
         return record
     try:
+        print("基线状态码:",record["baseline"])
     # ② 停库。命令失败：raise RuntimeError("停库命令失败")
         if not compose("stop", "db"):
             raise RuntimeError("停库命令失败")
 
     # ③ 等 500，存进 record["fault"]。不是 500：raise RuntimeError("停库后没有出现 500")
         record["fault"] = wait_for_status(500)
+        print("停库状态码:",record["fault"])
         if record["fault"] == 500:
             record["fault"] = 500
         else:
@@ -71,6 +73,7 @@ def run_round(round_no):
         results = agent.run_agent(SYMPTOM)
         record["result"] = results
         e_type = results.get("error_type")
+        print("agent跑完了")
         if e_type == "model_error":
             record["valid"] = False
         else:
@@ -87,7 +90,32 @@ def run_round(round_no):
         record["recovered"] = wait_for_status(400)
         if record["recovered"] == 400:
             record["recovered"] = True
+            print("恢复成功")
         else:
             record["recovered"] = False
+            print("恢复失败")
 
     return record
+def save_record(record):
+    """把一轮的记录存成 JSON 文件，返回文件路径。"""
+    os.makedirs("eval_runs", exist_ok=True)
+    file_name = "F3-" + record["time"] + ".json"
+    file_name = file_name.replace(":", "")      # 要用 = 接住
+    file_name = file_name.replace(" ", "-")
+    path = os.path.join("eval_runs", file_name)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(record, f, ensure_ascii=False, indent=2)
+    return path
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        round_no = int(sys.argv[1])
+    else:
+        round_no = 1
+    record = run_round(round_no)
+    if record["result"]:
+        print(record["result"]["report"])
+    else:
+        print("没有报告：", record["stop_reason"])
+    print("已保存：", save_record(record))
